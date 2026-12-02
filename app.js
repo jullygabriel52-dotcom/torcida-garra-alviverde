@@ -1783,11 +1783,12 @@ function renderAdminDashboard() {
   });
 
   // KPIs Financeiros (Arrecadado, Previsto Líquido e Valores/Saldos Isentos)
+  const inscricoesCarAtivas = (appState.inscricoesCaravana || []).filter(i => !isCaravanaInscricaoCancelada(i));
   document.getElementById('kpiTotalSocios').textContent = appState.socios.length;
-  document.getElementById('kpiTotalCaravanasInscritos').textContent = appState.inscricoesCaravana.length;
+  document.getElementById('kpiTotalCaravanasInscritos').textContent = inscricoesCarAtivas.length;
 
   const pendentesSocios = appState.socios.filter(s => getSocioFaltaPagarPix(s) > 0).length;
-  const pendentesCar = appState.inscricoesCaravana.filter(i => i.statusPix !== 'PIX Confirmado').length;
+  const pendentesCar = inscricoesCarAtivas.filter(i => i.statusPix !== 'PIX Confirmado').length;
   document.getElementById('kpiTotalPendentes').textContent = pendentesSocios + pendentesCar;
 
   const brutoSocios = appState.socios.length * 105;
@@ -1802,8 +1803,8 @@ function renderAdminDashboard() {
   const valorIsentoLojaBateria = pedidosBateriaIsentos.reduce((acc, p) => acc + (Number(p.valorOriginal) || (Number(p.valorUnitario) || 80) * (Number(p.quantidade) || 1)), 0);
   const totalIsentoReais = totalIsentoSocios + valorIsentoLojaBateria;
 
-  const recebidoCaravanas = appState.inscricoesCaravana.reduce((acc, i) => acc + (i.statusPix === 'PIX Confirmado' ? (Number(i.valorPago) || 0) : 0), 0);
-  const previstoCaravanas = appState.inscricoesCaravana.reduce((acc, i) => acc + (Number(i.valorPago) || 0), 0);
+  const recebidoCaravanas = inscricoesCarAtivas.reduce((acc, i) => acc + (i.statusPix === 'PIX Confirmado' ? (Number(i.valorPago) || 0) : 0), 0);
+  const previstoCaravanas = inscricoesCarAtivas.reduce((acc, i) => acc + (Number(i.valorPago) || 0), 0);
 
   const totalRecebido = recebidoSocios + recebidoCaravanas;
   const totalPrevisto = previstoSocios + previstoCaravanas;
@@ -1829,7 +1830,7 @@ function renderAdminDashboard() {
   renderExtratoIsentosPanel();
 
   document.getElementById('tabCountSocios').textContent = appState.socios.length;
-  document.getElementById('tabCountCaravanas').textContent = appState.inscricoesCaravana.length;
+  document.getElementById('tabCountCaravanas').textContent = inscricoesCarAtivas.length;
   const countEventosEl = document.getElementById('tabCountEventos');
   if (countEventosEl) countEventosEl.textContent = (appState.participantesEventos || []).length;
   const countPedidosEl = document.getElementById('tabCountPedidosLoja');
@@ -2564,16 +2565,40 @@ function renderAdminSociosTable() {
   });
 }
 
+function isCaravanaInscricaoCancelada(ins) {
+  return Boolean(ins && (ins.cancelada || String(ins.statusPix || '').includes('Cancelad')));
+}
+
+function recalcCaravanasVagasClient() {
+  if (!Array.isArray(appState.caravanas) || !Array.isArray(appState.inscricoesCaravana)) return;
+  appState.caravanas.forEach((c) => {
+    c.vagasOcupadas = appState.inscricoesCaravana.filter(
+      (i) => i.caravanaId === c.id && !isCaravanaInscricaoCancelada(i)
+    ).length;
+  });
+}
+
+function getNormalizedPedidoGenero(p) {
+  return p && p.modeloGenero === 'Feminino' ? 'Feminino' : 'Masculino';
+}
+
+function getNormalizedPedidoFaixa(p) {
+  if (p && (p.faixaEtaria === 'Infantil' || p.faixaEtaria === 'Adulto')) return p.faixaEtaria;
+  if (String(p?.tamanho || '').toLowerCase().includes('infantil')) return 'Infantil';
+  return 'Adulto';
+}
+
 function renderAdminCaravanasFilterOptions() {
   const select = document.getElementById('filterCaravanaSelect');
   if (!select) return;
   const current = select.value;
-  select.innerHTML = `<option value="todas">Todas as Caravanas (${appState.inscricoesCaravana.length})</option>`;
+  const ativasTotal = (appState.inscricoesCaravana || []).filter(i => !isCaravanaInscricaoCancelada(i)).length;
+  select.innerHTML = `<option value="todas">Todas as Caravanas (${ativasTotal} ativos)</option>`;
   appState.caravanas.forEach((c) => {
-    const count = appState.inscricoesCaravana.filter(i => i.caravanaId === c.id).length;
+    const count = appState.inscricoesCaravana.filter(i => i.caravanaId === c.id && !isCaravanaInscricaoCancelada(i)).length;
     const opt = document.createElement('option');
     opt.value = c.id;
-    opt.textContent = `${c.jogo} (${count} inscritos)`;
+    opt.textContent = `${c.jogo} (${count} ativos)`;
     select.appendChild(opt);
   });
   if (current && Array.from(select.options).some(o => o.value === current)) {
@@ -2581,19 +2606,94 @@ function renderAdminCaravanasFilterOptions() {
   }
 }
 
-function renderAdminCaravanasInscritosTable() {
-  const tbody = document.getElementById('adminCaravanasInscritosBody');
+function getFilteredInscricoesCaravana() {
   const carFilter = document.getElementById('filterCaravanaSelect')?.value || 'todas';
+  const statusFilter = document.getElementById('filterCaravanaStatusSelect')?.value || 'todos';
   const query = (document.getElementById('searchCaravanaInscritos')?.value || '').toLowerCase();
 
-  const filtrados = appState.inscricoesCaravana.filter((i) => {
+  return (appState.inscricoesCaravana || []).filter((i) => {
     const matchCar = carFilter === 'todas' || i.caravanaId === carFilter;
-    const text = `${i.caravanaTitulo} ${i.nome} ${i.documento} ${i.pelotao} ${i.onibusEscolhido}`.toLowerCase();
-    return matchCar && text.includes(query);
+    const isCancelada = isCaravanaInscricaoCancelada(i);
+    let matchStatus = true;
+    if (statusFilter === 'ativos') matchStatus = !isCancelada;
+    else if (statusFilter === 'cancelados') matchStatus = isCancelada;
+    else if (statusFilter === 'PIX Confirmado') matchStatus = !isCancelada && i.statusPix === 'PIX Confirmado';
+    else if (statusFilter === 'Aguardando PIX') matchStatus = !isCancelada && i.statusPix !== 'PIX Confirmado';
+
+    const text = `${i.caravanaTitulo} ${i.nome} ${i.documento} ${i.whatsapp} ${i.pelotao} ${i.onibusEscolhido}`.toLowerCase();
+    return matchCar && matchStatus && text.includes(query);
   });
+}
+
+function openEditInscricaoCaravanaModal(insId) {
+  const ins = (appState.inscricoesCaravana || []).find(x => x.id === insId);
+  if (!ins) return;
+
+  const carSelect = document.getElementById('editCarInsCaravanaId');
+  if (carSelect) {
+    carSelect.innerHTML = (appState.caravanas || []).map((c) =>
+      `<option value="${c.id}">${escapeHtml(c.jogo)} (${formatDateBR(c.dataJogo)})</option>`
+    ).join('');
+    if (ins.caravanaId && Array.from(carSelect.options).some(o => o.value === ins.caravanaId)) {
+      carSelect.value = ins.caravanaId;
+    } else if (ins.caravanaId) {
+      const opt = document.createElement('option');
+      opt.value = ins.caravanaId;
+      opt.textContent = ins.caravanaTitulo || 'Caravana TGA';
+      carSelect.appendChild(opt);
+      carSelect.value = ins.caravanaId;
+    }
+  }
+
+  document.getElementById('editCarInsId').value = ins.id;
+  document.getElementById('editCarInsNome').value = ins.nome || '';
+  document.getElementById('editCarInsDocumento').value = ins.documento || '';
+  document.getElementById('editCarInsWhatsapp').value = ins.whatsapp || '';
+  document.getElementById('editCarInsPelotao').value = ins.pelotao || '';
+  document.getElementById('editCarInsMatricula').value = ins.numeroMatricula || '';
+  document.getElementById('editCarInsValor').value = Number(ins.valorPago) || 0;
+
+  const onibusEl = document.getElementById('editCarInsOnibus');
+  if (onibusEl && ins.onibusEscolhido) {
+    if (!Array.from(onibusEl.options).some(o => o.value === ins.onibusEscolhido)) {
+      const opt = document.createElement('option');
+      opt.value = ins.onibusEscolhido;
+      opt.textContent = ins.onibusEscolhido;
+      onibusEl.appendChild(opt);
+    }
+    onibusEl.value = ins.onibusEscolhido;
+  }
+
+  const tipoEl = document.getElementById('editCarInsTipo');
+  if (tipoEl && ins.tipoPassageiro) {
+    if (!Array.from(tipoEl.options).some(o => o.value === ins.tipoPassageiro)) {
+      const opt = document.createElement('option');
+      opt.value = ins.tipoPassageiro;
+      opt.textContent = ins.tipoPassageiro;
+      tipoEl.appendChild(opt);
+    }
+    tipoEl.value = ins.tipoPassageiro;
+  }
+
+  const statusEl = document.getElementById('editCarInsStatusPix');
+  if (statusEl) {
+    statusEl.value = isCaravanaInscricaoCancelada(ins)
+      ? 'Inscrição Cancelada'
+      : (ins.statusPix === 'PIX Confirmado' ? 'PIX Confirmado' : 'Aguardando PIX');
+  }
+
+  const modal = document.getElementById('modalEditInscricaoCaravana');
+  if (modal) modal.hidden = false;
+}
+
+function renderAdminCaravanasInscritosTable() {
+  const tbody = document.getElementById('adminCaravanasInscritosBody');
+  if (!tbody) return;
+
+  const filtrados = getFilteredInscricoesCaravana();
 
   if (filtrados.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:24px;">Nenhum passageiro inscrito nas caravanas até o momento.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:24px;">Nenhum passageiro encontrado para o filtro selecionado.</td></tr>`;
     return;
   }
 
@@ -2601,52 +2701,71 @@ function renderAdminCaravanasInscritosTable() {
   const canDelCar = hasPerm('excluirPassageiroCaravana');
 
   tbody.innerHTML = filtrados.map((i) => {
-    const isPaid = i.statusPix === 'PIX Confirmado';
+    const isCancelada = isCaravanaInscricaoCancelada(i);
+    const isPaid = !isCancelada && i.statusPix === 'PIX Confirmado';
     const cleanPhone = (i.whatsapp || '').replace(/\D/g, '');
     const waLink = `https://api.whatsapp.com/send?phone=55${cleanPhone.replace(/^55/, '')}&text=${encodeURIComponent(
       `Salve ${i.nome}! Aqui é da Diretoria da ${appState.config.nomeTorcida} sobre sua reserva na caravana "${i.caravanaTitulo}" (${i.onibusEscolhido}).`
     )}`;
-    const aprovadoCarHtml = i.aprovadoPor
+    const aprovadoCarHtml = (!isCancelada && i.aprovadoPor)
       ? `<div style="font-size:0.72rem; color:#047857; margin-top:4px; line-height:1.25;">
-           👤 Por: <strong>${i.aprovadoPor.nome}</strong><br>
+           👤 Por: <strong>${escapeHtml(i.aprovadoPor.nome)}</strong><br>
            <span>${formatDateTimeBR(i.aprovadoPor.dataHora)}</span>
          </div>`
       : '';
+    const canceladoHtml = (isCancelada && i.canceladoPor)
+      ? `<div style="font-size:0.72rem; color:#b91c1c; margin-top:4px; line-height:1.25;">
+           🚫 Por: <strong>${escapeHtml(i.canceladoPor.nome)}</strong><br>
+           <span>${formatDateTimeBR(i.canceladoPor.dataHora)}</span>
+         </div>`
+      : '';
+
+    const statusBadgeClass = isCancelada ? '' : (isPaid ? 'status-paid' : 'status-pending');
+    const statusBadgeStyle = isCancelada
+      ? 'background:#fee2e2; color:#991b1b; border:1px solid #f87171; font-weight:800;'
+      : '';
 
     return `
-      <tr>
+      <tr style="${isCancelada ? 'background:#fef2f2; opacity:0.86;' : ''}">
         <td>
-          <strong>${i.caravanaTitulo}</strong><br>
-          <small>🚌 ${i.onibusEscolhido}</small>
+          <strong>${escapeHtml(i.caravanaTitulo)}</strong><br>
+          <small>🚌 ${escapeHtml(i.onibusEscolhido)}</small>
         </td>
         <td>
-          <strong>${i.nome}</strong><br>
+          <strong style="${isCancelada ? 'text-decoration:line-through; color:#991b1b;' : ''}">${escapeHtml(i.nome)}</strong><br>
           <small>Inscrito em: ${formatDateBR(i.createdAt)}</small>
         </td>
         <td>
-          <strong>${i.documento}</strong>
+          <strong>${escapeHtml(i.documento)}</strong>
         </td>
         <td>
-          ${i.whatsapp}<br>
-          <small>Setor: ${i.pelotao}</small>
+          ${escapeHtml(i.whatsapp)}<br>
+          <small>Setor: ${escapeHtml(i.pelotao)}</small>
         </td>
         <td>
-          ${i.tipoPassageiro}<br>
-          <strong>${formatBRL(i.valorPago)}</strong> <small>(Mat: ${i.numeroMatricula || '-'})</small>
+          ${escapeHtml(i.tipoPassageiro)}<br>
+          <strong style="${isCancelada ? 'text-decoration:line-through; color:#991b1b;' : ''}">${formatBRL(i.valorPago)}</strong> <small>(Mat: ${escapeHtml(i.numeroMatricula || '-')})</small>
         </td>
         <td>
-          <span class="status-badge ${isPaid ? 'status-paid' : 'status-pending'}">
-            ${i.statusPix}
+          <span class="status-badge ${statusBadgeClass}" style="${statusBadgeStyle}">
+            ${isCancelada ? '🚫 Inscrição Cancelada' : escapeHtml(i.statusPix || 'Aguardando PIX')}
           </span>
           ${aprovadoCarHtml}
+          ${canceladoHtml}
         </td>
         <td>
           <div class="action-btns">
-            ${canPixCar ? `
+            ${(canPixCar && !isCancelada) ? `
               <button type="button" class="btn-table btn-approve" data-toggle-car-ins="${i.id}">
                 ${isPaid ? 'Pendente' : '✔ Confirmar PIX'}
               </button>
             ` : ''}
+            <button type="button" class="btn-table" style="background:#e0f2fe; color:#0369a1; border-color:#7dd3fc; font-weight:800;" data-edit-car-ins="${i.id}" title="Editar dados deste passageiro">
+              ✏️ Editar
+            </button>
+            <button type="button" class="btn-table" style="background:${isCancelada ? '#dcfce7' : '#fff1f2'}; color:${isCancelada ? '#166534' : '#be123c'}; border-color:${isCancelada ? '#86efac' : '#fda4af'}; font-weight:800;" data-cancel-car-ins="${i.id}" title="${isCancelada ? 'Reativar inscrição na caravana' : 'Cancelar inscrição e liberar vaga no ônibus'}">
+              ${isCancelada ? '↩️ Reativar' : '🚫 Cancelar'}
+            </button>
             <a href="${waLink}" target="_blank" rel="noopener" class="btn-table btn-wa">
               💬 WhatsApp
             </a>
@@ -2666,7 +2785,7 @@ function renderAdminCaravanasInscritosTable() {
       if (!hasPerm('aprovarPixCaravana')) return;
       const id = btn.getAttribute('data-toggle-car-ins');
       const item = appState.inscricoesCaravana.find(x => x.id === id);
-      if (!item) return;
+      if (!item || isCaravanaInscricaoCancelada(item)) return;
       const statusAntigo = item.statusPix;
       const novoStatus = statusAntigo === 'PIX Confirmado' ? 'Aguardando PIX' : 'PIX Confirmado';
       const dirNome = currentAdminUser ? currentAdminUser.nome : 'Diretoria';
@@ -2704,13 +2823,85 @@ function renderAdminCaravanasInscritosTable() {
     });
   });
 
+  // Botão Editar Inscrição de Passageiro na Caravana
+  tbody.querySelectorAll('[data-edit-car-ins]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.getAttribute('data-edit-car-ins');
+      openEditInscricaoCaravanaModal(id);
+    });
+  });
+
+  // Botão Cancelar / Reativar Inscrição na Caravana (sem perder histórico e liberando vaga)
+  tbody.querySelectorAll('[data-cancel-car-ins]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const id = btn.getAttribute('data-cancel-car-ins');
+      const target = appState.inscricoesCaravana.find(x => x.id === id);
+      if (!target) return;
+      const jaCancelada = isCaravanaInscricaoCancelada(target);
+      const dirNome = currentAdminUser ? currentAdminUser.nome : 'Diretoria TGA';
+
+      const ok = window.confirm(
+        jaCancelada
+          ? `Deseja REATIVAR a inscrição de "${target.nome}" na caravana "${target.caravanaTitulo}"?`
+          : `Deseja CANCELAR a inscrição de "${target.nome}" na caravana "${target.caravanaTitulo}"?\n\nA vaga será liberada automaticamente no ônibus.`
+      );
+      if (!ok) return;
+
+      const novoCancelada = !jaCancelada;
+      const novoStatus = novoCancelada ? 'Inscrição Cancelada' : 'Aguardando PIX';
+      const canceladoPor = novoCancelada ? {
+        nome: dirNome,
+        usuario: currentAdminUser ? currentAdminUser.usuario : 'diretoria',
+        dataHora: new Date().toISOString()
+      } : null;
+
+      target.cancelada = novoCancelada;
+      target.statusPix = novoStatus;
+      target.canceladoPor = canceladoPor;
+      recalcCaravanasVagasClient();
+
+      const audit = buildAuditPayload(
+        'PIX Caravana',
+        novoCancelada
+          ? `Cancelou a inscrição de ${target.nome} na caravana "${target.caravanaTitulo}"`
+          : `Reativou a inscrição de ${target.nome} na caravana "${target.caravanaTitulo}"`,
+        `Doc: ${target.documento} | Ônibus: ${target.onibusEscolhido} | Novo Status: ${novoStatus}`
+      );
+
+      try {
+        const res = await fetch(`/api/inscricoes-caravana/${id}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            cancelada: novoCancelada,
+            statusPix: novoStatus,
+            canceladoPor,
+            _auditoria: audit
+          })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data.caravanas)) appState.caravanas = data.caravanas;
+        }
+      } catch (e) {}
+
+      saveLocalBackup();
+      renderAll();
+      showToast(
+        novoCancelada
+          ? `🚫 Inscrição de "${target.nome}" cancelada e vaga liberada no ônibus!`
+          : `✅ Inscrição de "${target.nome}" reativada!`
+      );
+    });
+  });
+
   tbody.querySelectorAll('[data-del-car-ins]').forEach((btn) => {
     btn.addEventListener('click', async () => {
       if (!hasPerm('excluirPassageiroCaravana')) return;
       const id = btn.getAttribute('data-del-car-ins');
       const target = appState.inscricoesCaravana.find(x => x.id === id);
       if (!target) return;
-      const ok = window.confirm(`Deseja remover o passageiro "${target.nome}" da lista da caravana?`);
+      const ok = window.confirm(`Deseja excluir permanentemente o passageiro "${target.nome}" da lista da caravana?`);
       if (!ok) return;
 
       const audit = buildAuditPayload(
@@ -2719,15 +2910,18 @@ function renderAdminCaravanasInscritosTable() {
         `Doc: ${target.documento} | Ônibus: ${target.onibusEscolhido} | Status era: ${target.statusPix}`
       );
 
-      const car = appState.caravanas.find(c => c.id === target.caravanaId);
-      if (car && car.vagasOcupadas > 0) car.vagasOcupadas -= 1;
       appState.inscricoesCaravana = appState.inscricoesCaravana.filter(x => x.id !== id);
+      recalcCaravanasVagasClient();
       try {
-        await fetch(`/api/inscricoes-caravana/${id}`, {
+        const res = await fetch(`/api/inscricoes-caravana/${id}`, {
           method: 'DELETE',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ _auditoria: audit })
         });
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data.caravanas)) appState.caravanas = data.caravanas;
+        }
       } catch (e) {}
       saveLocalBackup();
       renderAll();
@@ -3358,9 +3552,123 @@ function openEditMaterialModal(matId) {
   if (modal) modal.hidden = false;
 }
 
+function populateAdminPedidosMaterialFilter() {
+  const sel = document.getElementById('filterPedidosMaterialSelect');
+  const dl = document.getElementById('datalistMateriaisLoja');
+  const peds = Array.isArray(appState.pedidosMateriais) ? appState.pedidosMateriais : [];
+  const mats = Array.isArray(appState.materiais) ? appState.materiais : [];
+
+  const uniqueMap = new Map();
+  mats.forEach((m) => {
+    const nome = String(m.nome || '').trim();
+    if (nome && !uniqueMap.has(nome.toLowerCase())) uniqueMap.set(nome.toLowerCase(), nome);
+  });
+  peds.forEach((p) => {
+    const nome = String(p.materialNome || '').trim();
+    if (nome && !uniqueMap.has(nome.toLowerCase())) uniqueMap.set(nome.toLowerCase(), nome);
+  });
+
+  const sortedNames = Array.from(uniqueMap.values()).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+
+  if (dl) {
+    dl.innerHTML = sortedNames.map(n => `<option value="${escapeHtml(n)}"></option>`).join('');
+  }
+
+  if (sel) {
+    const prev = sel.value || 'todos';
+    sel.innerHTML = `<option value="todos">👕 Todos os Materiais (${peds.length})</option>` +
+      sortedNames.map((nome) => {
+        const qtdMat = peds.filter(p => String(p.materialNome || '').trim().toLowerCase() === nome.toLowerCase()).length;
+        return `<option value="${escapeHtml(nome)}">${escapeHtml(nome)} (${qtdMat})</option>`;
+      }).join('');
+    if (prev && Array.from(sel.options).some(o => o.value === prev)) {
+      sel.value = prev;
+    }
+  }
+}
+
+function getFilteredPedidosMateriais() {
+  const todos = Array.isArray(appState.pedidosMateriais) ? appState.pedidosMateriais : [];
+  const matFilter = (document.getElementById('filterPedidosMaterialSelect')?.value || 'todos').trim();
+  const genFilter = document.getElementById('filterPedidosGeneroSelect')?.value || 'todos';
+  const faixaFilter = document.getElementById('filterPedidosFaixaSelect')?.value || 'todos';
+  const statusFilter = document.getElementById('filterPedidosStatusSelect')?.value || 'todos';
+  const query = (document.getElementById('searchPedidosLojaInput')?.value || '').trim().toLowerCase();
+
+  return todos.filter((p) => {
+    const matName = String(p.materialNome || '').trim().toLowerCase();
+    const matchMat = matFilter === 'todos' || matName === matFilter.toLowerCase();
+
+    const genero = getNormalizedPedidoGenero(p);
+    const matchGen = genFilter === 'todos' || genero === genFilter;
+
+    const faixa = getNormalizedPedidoFaixa(p);
+    const matchFaixa = faixaFilter === 'todos' || faixa === faixaFilter;
+
+    const isBateria = Boolean(p.isentoBateria) || String(p.statusPix || '').includes('Isento');
+    let matchStatus = true;
+    if (statusFilter === 'bateria') matchStatus = isBateria;
+    else if (statusFilter !== 'todos') matchStatus = String(p.statusPix || 'Pendente PIX') === statusFilter;
+
+    const searchBlob = `${p.materialNome || ''} ${p.compradorNome || p.nome || ''} ${p.cpf || ''} ${p.whatsapp || ''} ${p.tamanho || ''} ${genero} ${faixa}`.toLowerCase();
+    const matchQuery = !query || searchBlob.includes(query);
+
+    return matchMat && matchGen && matchFaixa && matchStatus && matchQuery;
+  });
+}
+
+function openEditPedidoMaterialModal(pedId, focusValor = false) {
+  const ped = (appState.pedidosMateriais || []).find(x => x.id === pedId);
+  if (!ped) return;
+
+  populateAdminPedidosMaterialFilter();
+
+  document.getElementById('editPedId').value = ped.id;
+  const isBateria = Boolean(ped.isentoBateria) || String(ped.statusPix || '').includes('Isento');
+  const valAtual = isBateria ? 0 : (Number(ped.valorTotal) || 0);
+  document.getElementById('editPedValorTotal').value = valAtual.toFixed(2);
+  document.getElementById('editPedModalidade').value = isBateria ? 'bateria' : (ped.isSocioDesconto ? 'socio' : 'naosocio');
+
+  document.getElementById('editPedMaterialNome').value = ped.materialNome || '';
+  document.getElementById('editPedModeloGenero').value = getNormalizedPedidoGenero(ped);
+  document.getElementById('editPedFaixaEtaria').value = getNormalizedPedidoFaixa(ped);
+  document.getElementById('editPedTamanho').value = ped.tamanho || 'G';
+  document.getElementById('editPedQuantidade').value = Number(ped.quantidade) || 1;
+  document.getElementById('editPedCompradorNome').value = ped.compradorNome || ped.nome || '';
+  document.getElementById('editPedCpf').value = ped.cpf || '';
+  document.getElementById('editPedWhatsapp').value = ped.whatsapp || '';
+
+  const statusEl = document.getElementById('editPedStatusPix');
+  if (statusEl) {
+    const curStatus = ped.statusPix || 'Pendente PIX';
+    if (!Array.from(statusEl.options).some(o => o.value === curStatus)) {
+      const opt = document.createElement('option');
+      opt.value = curStatus;
+      opt.textContent = curStatus;
+      statusEl.appendChild(opt);
+    }
+    statusEl.value = curStatus;
+  }
+
+  const modal = document.getElementById('modalEditPedidoMaterial');
+  if (modal) {
+    modal.hidden = false;
+    if (focusValor) {
+      setTimeout(() => {
+        const valInput = document.getElementById('editPedValorTotal');
+        if (valInput) {
+          valInput.focus();
+          valInput.select();
+        }
+      }, 40);
+    }
+  }
+}
+
 function renderAdminLojaTab() {
   const matListEl = document.getElementById('adminMateriaisList');
   const pedBodyEl = document.getElementById('adminPedidosMateriaisBody');
+  const summaryEl = document.getElementById('adminPedidosFilterSummary');
 
   if (matListEl) {
     const mats = Array.isArray(appState.materiais) ? appState.materiais : [];
@@ -3439,19 +3747,36 @@ function renderAdminLojaTab() {
     });
   }
 
+  populateAdminPedidosMaterialFilter();
+
   if (pedBodyEl) {
-    const peds = Array.isArray(appState.pedidosMateriais) ? appState.pedidosMateriais : [];
+    const todosPeds = Array.isArray(appState.pedidosMateriais) ? appState.pedidosMateriais : [];
+    const peds = getFilteredPedidosMateriais();
     const isMaster = Boolean(currentAdminUser && currentAdminUser.isMaster);
+
+    if (summaryEl) {
+      const totalUnidades = peds.reduce((acc, p) => acc + (Number(p.quantidade) || 1), 0);
+      const somaTotal = peds.reduce((acc, p) => acc + (p.isentoBateria ? 0 : (Number(p.valorTotal) || 0)), 0);
+      const somaConfirmada = peds.reduce((acc, p) => {
+        const pago = !p.isentoBateria && (p.statusPix === 'PIX Confirmado' || p.statusPix === 'Entregue ✔');
+        return acc + (pago ? (Number(p.valorTotal) || 0) : 0);
+      }, 0);
+      summaryEl.innerHTML = `
+        <span>📦 Exibindo <strong>${peds.length}</strong> de <strong>${todosPeds.length}</strong> pedido(s) • Total de Peças: <strong>${totalUnidades} unid.</strong></span>
+        <span>💰 Valor do Filtro: <strong>${formatBRL(somaTotal)}</strong> • Confirmado PIX: <strong style="color:#047857;">${formatBRL(somaConfirmada)}</strong></span>
+      `;
+    }
+
     if (peds.length === 0) {
-      pedBodyEl.innerHTML = `<tr><td colspan="9" style="text-align:center; padding:22px;">Nenhuma encomenda ou pedido de material registrado ainda.</td></tr>`;
+      pedBodyEl.innerHTML = `<tr><td colspan="9" style="text-align:center; padding:22px;">${todosPeds.length === 0 ? 'Nenhuma encomenda ou pedido de material registrado ainda.' : 'Nenhum pedido encontrado para os filtros selecionados.'}</td></tr>`;
       return;
     }
 
     pedBodyEl.innerHTML = peds.map((p) => {
       const isBateria = Boolean(p.isentoBateria) || String(p.statusPix || '').includes('Isento');
       const isPago = isBateria || p.statusPix === 'PIX Confirmado' || p.statusPix === 'Entregue ✔';
-      const modeloGenero = p.modeloGenero || 'Masculino';
-      const faixaEtaria = p.faixaEtaria || 'Adulto';
+      const modeloGenero = getNormalizedPedidoGenero(p);
+      const faixaEtaria = getNormalizedPedidoFaixa(p);
       const isFem = modeloGenero === 'Feminino';
       const isInf = faixaEtaria === 'Infantil';
       const valOrig = Number(p.valorOriginal) || ((Number(p.valorUnitario) || 80) * (Number(p.quantidade) || 1));
@@ -3468,7 +3793,7 @@ function renderAdminLojaTab() {
         : `<span class="status-badge" style="background:${p.isSocioDesconto ? '#dcfce7' : '#f1f5f9'}; color:${p.isSocioDesconto ? '#166534' : '#334155'};">
              ${p.isSocioDesconto ? '🟢 Preço Sócio TGA' : '⚪ Não-Sócio'}
            </span><br>
-           <strong>${formatBRL(p.valorTotal)}</strong>`;
+           <strong style="font-size:0.98rem;">${formatBRL(p.valorTotal)}</strong>`;
 
       const btnPixText = isBateria
         ? (p.statusPix === 'Entregue ✔' ? 'Voltar Isento Bateria' : '📦 Marcar Entregue')
@@ -3496,7 +3821,14 @@ function renderAdminLojaTab() {
             <small>CPF: ${escapeHtml(p.cpf)}</small>
           </td>
           <td>${escapeHtml(p.whatsapp)}</td>
-          <td>${modalidadeHtml}</td>
+          <td>
+            ${modalidadeHtml}
+            <div style="margin-top:4px;">
+              <button type="button" class="btn-table" data-edit-ped-valor="${p.id}" style="background:#fefce8; color:#854d0e; border:1px solid #eab308; font-weight:800; font-size:0.7rem; padding:2px 7px;" title="Clique para alterar o valor deste pedido">
+                💰 Alterar Valor
+              </button>
+            </div>
+          </td>
           <td>
             <span class="status-badge ${isPago ? 'status-paid' : 'status-pending'}" style="${isBateria && p.statusPix !== 'Entregue ✔' ? 'background:#fef08a;color:#713f12;border:1px solid #eab308;font-weight:800;' : ''}">
               ${escapeHtml(p.statusPix || 'Pendente PIX')}
@@ -3506,6 +3838,9 @@ function renderAdminLojaTab() {
             <div class="action-btns">
               <button type="button" class="btn-table btn-approve" data-toggle-ped-pix="${p.id}">
                 ${btnPixText}
+              </button>
+              <button type="button" class="btn-table" data-edit-ped="${p.id}" style="background:#e0f2fe; color:#0369a1; border:1px solid #7dd3fc; font-weight:800;" title="Editar valor, material, modelo, tamanho ou comprador">
+                ✏️ Editar
               </button>
               ${isMaster ? `
                 <button type="button" class="btn-table" data-isentar-ped-bateria="${p.id}" title="Isentar a Turma da Bateria na compra de camiseta/material (R$ 0,00)" style="background:${isBateria ? '#fee2e2' : 'linear-gradient(135deg,#fde047,#eab308)'}; color:${isBateria ? '#991b1b' : '#052e16'}; border:1px solid ${isBateria ? '#f87171' : '#ca8a04'}; font-weight:800;">
@@ -3519,6 +3854,22 @@ function renderAdminLojaTab() {
         </tr>
       `;
     }).join('');
+
+    // Alterar Valor rápido (abre modal já focado no campo Valor)
+    pedBodyEl.querySelectorAll('[data-edit-ped-valor]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-edit-ped-valor');
+        openEditPedidoMaterialModal(id, true);
+      });
+    });
+
+    // Editar pedido completo
+    pedBodyEl.querySelectorAll('[data-edit-ped]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-edit-ped');
+        openEditPedidoMaterialModal(id, false);
+      });
+    });
 
     // Alternar Modelo (Masculino / Feminino) diretamente na linha do pedido
     pedBodyEl.querySelectorAll('[data-toggle-ped-genero]').forEach((btn) => {
@@ -3922,6 +4273,9 @@ function escapeHtml(val) {
 
 function getStatusCellStyles(val) {
   const s = String(val ?? '');
+  if (s.includes('Cancelad')) {
+    return 'background-color:#fee2e2; color:#991b1b; font-weight:bold; text-align:center;';
+  }
   if (s.includes('Isento')) {
     return 'background-color:#fef9c3; color:#854d0e; font-weight:bold; text-align:center;';
   }
@@ -4339,10 +4693,11 @@ function buildEventosReportConfig() {
 }
 
 function buildCaravanasReportConfig() {
-  const caravanaFiltro = document.getElementById('filterCaravanaSelect')?.value || 'todas';
-  const lista = appState.inscricoesCaravana.filter((i) => caravanaFiltro === 'todas' || i.caravanaId === caravanaFiltro);
-  const confirmados = lista.filter(i => i.statusPix === 'PIX Confirmado').length;
-  const recebido = lista.reduce((acc, i) => acc + (i.statusPix === 'PIX Confirmado' ? (Number(i.valorPago) || 0) : 0), 0);
+  const lista = getFilteredInscricoesCaravana();
+  const ativas = lista.filter(i => !isCaravanaInscricaoCancelada(i));
+  const cancelados = lista.length - ativas.length;
+  const confirmados = ativas.filter(i => i.statusPix === 'PIX Confirmado').length;
+  const recebido = ativas.reduce((acc, i) => acc + (i.statusPix === 'PIX Confirmado' ? (Number(i.valorPago) || 0) : 0), 0);
 
   const headers = [
     'Nº', 'Caravana / Jogo do E.C.R.V.', 'Ônibus / Setor de Embarque', 'Nome do Passageiro',
@@ -4350,21 +4705,26 @@ function buildCaravanasReportConfig() {
     'Valor Passagem', 'Status PIX', 'PIX Confirmado Por', 'Data Reserva'
   ];
 
-  const rows = lista.map((i, idx) => [
-    String(idx + 1).padStart(2, '0'),
-    i.caravanaTitulo || 'Caravana TGA',
-    i.onibusEscolhido || '—',
-    i.nome || '—',
-    i.documento || '—',
-    i.whatsapp || '—',
-    i.pelotao || '—',
-    i.tipoPassageiro || '—',
-    i.numeroMatricula || '—',
-    formatBRL(Number(i.valorPago) || 0),
-    i.statusPix || 'Aguardando PIX',
-    i.aprovadoPor ? `${i.aprovadoPor.nome} (${formatDateTimeBR(i.aprovadoPor.dataHora)})` : '—',
-    formatDateBR(i.createdAt)
-  ]);
+  const rows = lista.map((i, idx) => {
+    const isCanc = isCaravanaInscricaoCancelada(i);
+    return [
+      String(idx + 1).padStart(2, '0'),
+      i.caravanaTitulo || 'Caravana TGA',
+      i.onibusEscolhido || '—',
+      i.nome || '—',
+      i.documento || '—',
+      i.whatsapp || '—',
+      i.pelotao || '—',
+      i.tipoPassageiro || '—',
+      i.numeroMatricula || '—',
+      isCanc ? 'R$ 0,00 (Cancelado)' : formatBRL(Number(i.valorPago) || 0),
+      isCanc ? 'Inscrição Cancelada' : (i.statusPix || 'Aguardando PIX'),
+      isCanc
+        ? (i.canceladoPor ? `Cancelado: ${i.canceladoPor.nome}` : 'Cancelado')
+        : (i.aprovadoPor ? `${i.aprovadoPor.nome} (${formatDateTimeBR(i.aprovadoPor.dataHora)})` : '—'),
+      formatDateBR(i.createdAt)
+    ];
+  });
 
   return {
     filename: `Lista_Passageiros_Caravanas_TGA_${new Date().toISOString().slice(0, 10)}.xls`,
@@ -4372,9 +4732,10 @@ function buildCaravanasReportConfig() {
     reportTitle: 'LISTA OFICIAL DE PASSAGEIROS E EMBARQUE — CARAVANAS GARRA ALVIVERDE (E.C.R.V.)',
     subtitle: 'Controle de Ônibus, Documentos e Confirmação de PIX • Torcida Organizada Garra Alviverde',
     summaryItems: [
-      `Total de Passageiros: ${lista.length}`,
+      `Passageiros Ativos: ${ativas.length}`,
       `PIX Confirmados: ${confirmados}`,
-      `Pendentes: ${lista.length - confirmados}`,
+      `Pendentes: ${ativas.length - confirmados}`,
+      `Cancelados: ${cancelados}`,
       `Total Confirmado: ${formatBRL(recebido)}`
     ],
     headers,
@@ -4415,11 +4776,19 @@ function buildAuditoriaReportConfig() {
 }
 
 function buildPedidosLojaReportConfig() {
-  const pedidos = Array.isArray(appState.pedidosMateriais) ? appState.pedidosMateriais : [];
+  const pedidos = getFilteredPedidosMateriais();
   const pagos = pedidos.filter(p => p.statusPix === 'PIX Confirmado' || p.statusPix === 'Entregue ✔').length;
   const isentosBateria = pedidos.filter(p => p.isentoBateria || String(p.statusPix || '').includes('Isento')).length;
   const entregues = pedidos.filter(p => p.entregue || p.statusPix === 'Entregue ✔').length;
   const recebido = pedidos.reduce((acc, p) => acc + ((!p.isentoBateria && (p.statusPix === 'PIX Confirmado' || p.statusPix === 'Entregue ✔')) ? (Number(p.valorTotal) || 0) : 0), 0);
+
+  const matF = document.getElementById('filterPedidosMaterialSelect')?.value || 'todos';
+  const genF = document.getElementById('filterPedidosGeneroSelect')?.value || 'todos';
+  const faixaF = document.getElementById('filterPedidosFaixaSelect')?.value || 'todos';
+  const filtrosAtivos = [];
+  if (matF !== 'todos') filtrosAtivos.push(`Material: ${matF}`);
+  if (genF !== 'todos') filtrosAtivos.push(`Modelo: ${genF}`);
+  if (faixaF !== 'todos') filtrosAtivos.push(`Faixa: ${faixaF}`);
 
   const headers = [
     'Nº', 'Data do Pedido', 'Material Oficial TGA', 'Modelo (Masculino / Feminino)', 'Adulto / Infantil',
@@ -4431,8 +4800,8 @@ function buildPedidosLojaReportConfig() {
     String(idx + 1).padStart(2, '0'),
     formatDateTimeBR(p.createdAt),
     p.materialNome || 'Material TGA',
-    p.modeloGenero || 'Masculino',
-    p.faixaEtaria || 'Adulto',
+    getNormalizedPedidoGenero(p),
+    getNormalizedPedidoFaixa(p),
     p.tamanho || 'Único',
     String(p.quantidade || 1),
     p.compradorNome || p.nome || '—',
@@ -4449,9 +4818,11 @@ function buildPedidosLojaReportConfig() {
     filename: `Relatorio_Pedidos_Loja_Materiais_TGA_${new Date().toISOString().slice(0, 10)}.xls`,
     sheetName: 'Pedidos Loja TGA',
     reportTitle: 'RELAÇÃO OFICIAL DE PEDIDOS E ENTREGAS — LOJA DE MATERIAIS GARRA ALVIVERDE',
-    subtitle: 'Controle de Vendas de Camisas (Masculino/Feminino • Adulto/Infantil), Descontos de Sócio e Isenções da Bateria',
+    subtitle: filtrosAtivos.length > 0
+      ? `Filtro Aplicado: ${filtrosAtivos.join(' | ')} • Loja Oficial TGA`
+      : 'Controle de Vendas de Camisas (Masculino/Feminino • Adulto/Infantil), Descontos de Sócio e Isenções da Bateria',
     summaryItems: [
-      `Total de Pedidos: ${pedidos.length}`,
+      `Pedidos Listados: ${pedidos.length}`,
       `PIX Confirmados: ${pagos}`,
       `Isentos (Turma da Bateria): ${isentosBateria}`,
       `Materiais Entregues: ${entregues}`,
@@ -5288,7 +5659,22 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('searchSociosInput')?.addEventListener('input', renderAdminSociosTable);
   document.getElementById('filterSociosStatus')?.addEventListener('change', renderAdminSociosTable);
   document.getElementById('filterCaravanaSelect')?.addEventListener('change', renderAdminCaravanasInscritosTable);
+  document.getElementById('filterCaravanaStatusSelect')?.addEventListener('change', renderAdminCaravanasInscritosTable);
   document.getElementById('searchCaravanaInscritos')?.addEventListener('input', renderAdminCaravanasInscritosTable);
+  document.getElementById('filterPedidosMaterialSelect')?.addEventListener('change', renderAdminLojaTab);
+  document.getElementById('filterPedidosGeneroSelect')?.addEventListener('change', renderAdminLojaTab);
+  document.getElementById('filterPedidosFaixaSelect')?.addEventListener('change', renderAdminLojaTab);
+  document.getElementById('filterPedidosStatusSelect')?.addEventListener('change', renderAdminLojaTab);
+  document.getElementById('searchPedidosLojaInput')?.addEventListener('input', renderAdminLojaTab);
+  document.getElementById('btnClearPedidosFilters')?.addEventListener('click', () => {
+    ['filterPedidosMaterialSelect', 'filterPedidosGeneroSelect', 'filterPedidosFaixaSelect', 'filterPedidosStatusSelect'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.value = 'todos';
+    });
+    const srch = document.getElementById('searchPedidosLojaInput');
+    if (srch) srch.value = '';
+    renderAdminLojaTab();
+  });
   document.getElementById('searchAuditoriaInput')?.addEventListener('input', renderAdminAuditoriaTable);
   document.getElementById('filterAuditoriaCategoria')?.addEventListener('change', renderAdminAuditoriaTable);
 
@@ -6768,6 +7154,163 @@ document.addEventListener('DOMContentLoaded', () => {
     if (modal) modal.hidden = true;
     renderAll();
     showToast(`✅ Jogo "${updates.adversario}" atualizado com sucesso!`);
+  });
+
+  // ==========================================================================
+  // 9. EVENTOS DO MODAL DE EDIÇÃO DE INSCRIÇÃO DE PASSAGEIRO NA CARAVANA
+  // ==========================================================================
+  ['btnCloseEditInscricaoCaravana', 'btnCancelEditInscricaoCaravana'].forEach((id) => {
+    document.getElementById(id)?.addEventListener('click', () => {
+      const m = document.getElementById('modalEditInscricaoCaravana');
+      if (m) m.hidden = true;
+    });
+  });
+
+  document.getElementById('formEditInscricaoCaravana')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const id = document.getElementById('editCarInsId')?.value;
+    const idx = (appState.inscricoesCaravana || []).findIndex(x => x.id === id);
+    if (idx === -1) return;
+
+    const oldIns = appState.inscricoesCaravana[idx];
+    const carId = document.getElementById('editCarInsCaravanaId')?.value || oldIns.caravanaId;
+    const carObj = (appState.caravanas || []).find(c => c.id === carId);
+    const rawVal = document.getElementById('editCarInsValor')?.value;
+    const parsedVal = Number(rawVal);
+    const valorFinal = Number.isFinite(parsedVal) && parsedVal >= 0 ? parsedVal : 0;
+
+    const statusSel = document.getElementById('editCarInsStatusPix')?.value || 'Aguardando PIX';
+    const isCancelada = statusSel === 'Inscrição Cancelada';
+    const dirNome = currentAdminUser ? currentAdminUser.nome : 'Diretoria TGA';
+
+    const updates = {
+      caravanaId: carId,
+      caravanaTitulo: carObj ? carObj.jogo : (oldIns.caravanaTitulo || 'Caravana TGA'),
+      onibusEscolhido: document.getElementById('editCarInsOnibus')?.value || oldIns.onibusEscolhido,
+      nome: document.getElementById('editCarInsNome')?.value.trim() || oldIns.nome,
+      documento: document.getElementById('editCarInsDocumento')?.value.trim() || oldIns.documento,
+      whatsapp: document.getElementById('editCarInsWhatsapp')?.value.trim() || oldIns.whatsapp,
+      pelotao: document.getElementById('editCarInsPelotao')?.value.trim() || oldIns.pelotao,
+      numeroMatricula: document.getElementById('editCarInsMatricula')?.value.trim() || '-',
+      tipoPassageiro: document.getElementById('editCarInsTipo')?.value || oldIns.tipoPassageiro,
+      valorPago: valorFinal,
+      statusPix: statusSel,
+      cancelada: isCancelada,
+      canceladoPor: isCancelada ? (oldIns.canceladoPor || {
+        nome: dirNome,
+        usuario: currentAdminUser ? currentAdminUser.usuario : 'diretoria',
+        dataHora: new Date().toISOString()
+      }) : null
+    };
+
+    const audit = buildAuditPayload(
+      'PIX Caravana',
+      `Editou inscrição de "${updates.nome}" na caravana "${updates.caravanaTitulo}"`,
+      `Ônibus: ${updates.onibusEscolhido} | Valor: ${formatBRL(updates.valorPago)} | Status: ${updates.statusPix}`
+    );
+
+    appState.inscricoesCaravana[idx] = { ...oldIns, ...updates };
+    recalcCaravanasVagasClient();
+
+    try {
+      const res = await fetch(`/api/inscricoes-caravana/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...updates, _auditoria: audit })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.caravanas)) appState.caravanas = data.caravanas;
+      }
+    } catch (err) {}
+
+    saveLocalBackup();
+    const modal = document.getElementById('modalEditInscricaoCaravana');
+    if (modal) modal.hidden = true;
+    renderAll();
+    showToast(`✅ Inscrição de "${updates.nome}" atualizada com sucesso!`);
+  });
+
+  // ==========================================================================
+  // 10. EVENTOS DO MODAL DE EDIÇÃO / ALTERAÇÃO DE VALOR DE PEDIDOS DA LOJA
+  // ==========================================================================
+  ['btnCloseEditPedidoMaterial', 'btnCancelEditPedidoMaterial'].forEach((id) => {
+    document.getElementById(id)?.addEventListener('click', () => {
+      const m = document.getElementById('modalEditPedidoMaterial');
+      if (m) m.hidden = true;
+    });
+  });
+
+  document.getElementById('editPedModalidade')?.addEventListener('change', (e) => {
+    const valInput = document.getElementById('editPedValorTotal');
+    const stSelect = document.getElementById('editPedStatusPix');
+    if (e.target.value === 'bateria') {
+      if (valInput) valInput.value = '0.00';
+      if (stSelect) stSelect.value = '🥁 Isento Bateria ✔';
+    } else if (stSelect && stSelect.value === '🥁 Isento Bateria ✔') {
+      stSelect.value = 'Pendente PIX';
+    }
+  });
+
+  document.getElementById('formEditPedidoMaterial')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const id = document.getElementById('editPedId')?.value;
+    const idx = (appState.pedidosMateriais || []).findIndex(x => x.id === id);
+    if (idx === -1) return;
+
+    const oldPed = appState.pedidosMateriais[idx];
+    const modalidade = document.getElementById('editPedModalidade')?.value || 'socio';
+    const rawVal = document.getElementById('editPedValorTotal')?.value;
+    const parsedVal = Number(rawVal);
+    const valorFinal = Number.isFinite(parsedVal) && parsedVal >= 0 ? parsedVal : 0;
+    const qtdFinal = Math.max(1, Number(document.getElementById('editPedQuantidade')?.value) || 1);
+    const isBateria = modalidade === 'bateria';
+    const valorUnitarioFinal = isBateria ? (Number(oldPed.valorUnitario) || 0) : Math.round((valorFinal / qtdFinal) * 100) / 100;
+
+    const updates = {
+      materialNome: document.getElementById('editPedMaterialNome')?.value.trim() || oldPed.materialNome,
+      modeloGenero: document.getElementById('editPedModeloGenero')?.value || 'Masculino',
+      faixaEtaria: document.getElementById('editPedFaixaEtaria')?.value || 'Adulto',
+      tamanho: document.getElementById('editPedTamanho')?.value.trim() || oldPed.tamanho || 'G',
+      quantidade: qtdFinal,
+      compradorNome: document.getElementById('editPedCompradorNome')?.value.trim() || oldPed.compradorNome,
+      cpf: document.getElementById('editPedCpf')?.value.trim() || '',
+      whatsapp: document.getElementById('editPedWhatsapp')?.value.trim() || '',
+      isentoBateria: isBateria,
+      isSocioDesconto: modalidade === 'socio',
+      valorTotal: isBateria ? 0 : valorFinal,
+      valorOriginal: isBateria ? (Number(oldPed.valorOriginal) || Number(oldPed.valorTotal) || valorFinal) : valorFinal,
+      valorUnitario: valorUnitarioFinal,
+      statusPix: document.getElementById('editPedStatusPix')?.value || oldPed.statusPix || 'Pendente PIX'
+    };
+
+    const audit = buildAuditPayload(
+      'Loja TGA',
+      `Alterou valor/dados do pedido de "${updates.compradorNome}" (${updates.materialNome})`,
+      `Valor: ${formatBRL(oldPed.valorTotal)} ➔ ${formatBRL(updates.valorTotal)} | ${updates.modeloGenero} • ${updates.faixaEtaria} • Tam: ${updates.tamanho}`
+    );
+
+    appState.pedidosMateriais[idx] = { ...oldPed, ...updates };
+
+    try {
+      const res = await fetch(`/api/pedidos-materiais/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...updates, _auditoria: audit })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.pedidosMateriais)) {
+          appState.pedidosMateriais = data.pedidosMateriais;
+        }
+      }
+    } catch (err) {}
+
+    saveLocalBackup();
+    const modal = document.getElementById('modalEditPedidoMaterial');
+    if (modal) modal.hidden = true;
+    renderAll();
+    showToast(`✅ Pedido de "${updates.compradorNome}" salvo com valor ${formatBRL(updates.valorTotal)}!`);
   });
 });
 

@@ -818,6 +818,19 @@ async function requestHandler(req, res) {
       return sendJson(res, 200, { deleted: id, auditoriaLogs: db.auditoriaLogs });
     }
 
+    function isInscricaoCanceladaServer(ins) {
+      return Boolean(ins && (ins.cancelada || String(ins.statusPix || '').includes('Cancelad')));
+    }
+
+    function recalcCaravanasVagas(db) {
+      if (!Array.isArray(db.caravanas) || !Array.isArray(db.inscricoesCaravana)) return;
+      db.caravanas.forEach((c) => {
+        c.vagasOcupadas = db.inscricoesCaravana.filter(
+          (i) => i.caravanaId === c.id && !isInscricaoCanceladaServer(i)
+        ).length;
+      });
+    }
+
     if (pathname === '/api/inscricoes-caravana' && req.method === 'POST') {
       const body = await parseBody(req);
       const db = ensureMasterAndCollections(await readDb());
@@ -835,14 +848,13 @@ async function requestHandler(req, res) {
         valorPago: Number(body.valorPago) || 0,
         onibusEscolhido: body.onibusEscolhido || 'Ônibus 01 - Comando TGA (Bateria/Faixas)',
         statusPix: body.statusPix || 'Aguardando PIX',
+        cancelada: Boolean(body.cancelada),
         createdAt: new Date().toISOString()
       };
       db.inscricoesCaravana.unshift(novaInscricao);
-      if (caravana) {
-        caravana.vagasOcupadas = (Number(caravana.vagasOcupadas) || 0) + 1;
-      }
+      recalcCaravanasVagas(db);
       await writeDb(db);
-      return sendJson(res, 201, { inscricao: novaInscricao, caravana });
+      return sendJson(res, 201, { inscricao: novaInscricao, caravana: db.caravanas.find((c) => c.id === novaInscricao.caravanaId) || caravana, caravanas: db.caravanas });
     }
 
     if (pathname.startsWith('/api/inscricoes-caravana/') && req.method === 'PATCH') {
@@ -852,27 +864,27 @@ async function requestHandler(req, res) {
       const idx = db.inscricoesCaravana.findIndex((i) => i.id === id);
       if (idx === -1) return sendJson(res, 404, { error: 'Inscrição não encontrada' });
       const { _auditoria, ...fields } = body;
-      db.inscricoesCaravana[idx] = { ...db.inscricoesCaravana[idx], ...fields };
+      const merged = { ...db.inscricoesCaravana[idx], ...fields };
+      if (fields.caravanaId && !fields.caravanaTitulo) {
+        const carTarget = db.caravanas.find((c) => c.id === fields.caravanaId);
+        if (carTarget) merged.caravanaTitulo = carTarget.jogo;
+      }
+      db.inscricoesCaravana[idx] = merged;
+      recalcCaravanasVagas(db);
       if (_auditoria) appendAuditLog(db, _auditoria);
       await writeDb(db);
-      return sendJson(res, 200, { inscricao: db.inscricoesCaravana[idx], auditoriaLogs: db.auditoriaLogs });
+      return sendJson(res, 200, { inscricao: db.inscricoesCaravana[idx], caravanas: db.caravanas, auditoriaLogs: db.auditoriaLogs });
     }
 
     if (pathname.startsWith('/api/inscricoes-caravana/') && req.method === 'DELETE') {
       const id = pathname.replace('/api/inscricoes-caravana/', '');
       const body = await parseBody(req).catch(() => ({}));
       const db = ensureMasterAndCollections(await readDb());
-      const target = db.inscricoesCaravana.find((i) => i.id === id);
-      if (target) {
-        const caravana = db.caravanas.find((c) => c.id === target.caravanaId);
-        if (caravana && caravana.vagasOcupadas > 0) {
-          caravana.vagasOcupadas -= 1;
-        }
-      }
       db.inscricoesCaravana = db.inscricoesCaravana.filter((i) => i.id !== id);
+      recalcCaravanasVagas(db);
       if (body && body._auditoria) appendAuditLog(db, body._auditoria);
       await writeDb(db);
-      return sendJson(res, 200, { deleted: id, auditoriaLogs: db.auditoriaLogs });
+      return sendJson(res, 200, { deleted: id, caravanas: db.caravanas, auditoriaLogs: db.auditoriaLogs });
     }
 
     if (pathname === '/api/caravanas' && req.method === 'POST') {

@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/styles.css?v=20261121e" />
+  <link rel="stylesheet" href="/styles.css?v=20261201a" />
 </head>
 <body class="m1-theme-body">
   <!-- ELEMENTOS OCULTOS DE COMPATIBILIDADE DE ESTADO -->
@@ -234,6 +234,8 @@
        ========================================================================= -->
   <div class="modal-backdrop" id="windowSocio" hidden>
     <div class="modal-box modal-feature-window">
+      <img src="/assets/logo-tga.jpg" alt="" class="win-bg-mascot-left" aria-hidden="true" />
+      <img src="/assets/logo-tga.jpg" alt="" class="win-bg-mascot-center" aria-hidden="true" />
       <div class="window-header">
         <div class="window-header-left">
           <img src="/assets/logo-tga.jpg" alt="TGA" class="window-header-logo" />
@@ -381,15 +383,15 @@
               <input type="text" id="socObs" placeholder="Ex: Bateria, bandeiras, caravanas do E.C.R.V..." />
             </div>
 
-            <div class="form-group" style="background:#ecfdf5; border:2px solid #10b981; border-radius:12px; padding:14px; margin-bottom:16px;">
-              <label for="socFormaPagamento" style="color:#065f46; font-weight:800; font-size:0.95rem;">
+            <div class="form-group" style="background:rgba(6, 78, 59, 0.45); border:1.5px solid rgba(16, 185, 129, 0.6); border-radius:12px; padding:14px; margin-bottom:16px;">
+              <label for="socFormaPagamento" style="color:#fde047; font-weight:800; font-size:0.95rem;">
                 💰 Escolha a Forma de Pagamento do Sócio Garra *
               </label>
-              <select id="socFormaPagamento" required style="margin-top:6px; font-weight:700; color:#065f46; border-color:#10b981;">
+              <select id="socFormaPagamento" required style="margin-top:6px; font-weight:700; color:#ffffff; background:#02160b; border-color:#10b981;">
                 <option value="avista">À Vista no PIX — R$ 105,00 (Plano Quitado)</option>
                 <option value="parcelado_3x">Parcelado em 3x de R$ 35,00 (Pague a 1ª de R$ 35,00 agora no PIX + Boletos no WhatsApp)</option>
               </select>
-              <small id="socPaymentMethodHint" style="display:block; margin-top:6px; color:#047857; font-weight:600; line-height:1.35;">
+              <small id="socPaymentMethodHint" style="display:block; margin-top:6px; color:#a7f3d0; font-weight:600; line-height:1.35;">
                 ✔ Pagamento à vista de R$ 105,00 via PIX. Garante todos os benefícios do Sócio Garra na hora!
               </small>
             </div>
@@ -503,6 +505,8 @@
        ========================================================================= -->
   <div class="modal-backdrop" id="windowCaravanas" hidden>
     <div class="modal-box modal-feature-window">
+      <img src="/assets/logo-tga.jpg" alt="" class="win-bg-mascot-left" aria-hidden="true" />
+      <img src="/assets/logo-tga.jpg" alt="" class="win-bg-mascot-center" aria-hidden="true" />
       <div class="window-header">
         <div class="window-header-left">
           <img src="/assets/logo-tga.jpg" alt="TGA" class="window-header-logo" />
@@ -665,6 +669,8 @@
        ========================================================================= -->
   <div class="modal-backdrop" id="windowHistoria" hidden>
     <div class="modal-box modal-feature-window">
+      <img src="/assets/logo-tga.jpg" alt="" class="win-bg-mascot-left" aria-hidden="true" />
+      <img src="/assets/logo-tga.jpg" alt="" class="win-bg-mascot-center" aria-hidden="true" />
       <div class="window-header">
         <div class="window-header-left">
           <img src="/assets/escudo-ecrv.jpg" alt="E.C.R.V." class="window-header-logo" />
@@ -750,6 +756,8 @@
        ========================================================================= -->
   <div class="modal-backdrop" id="windowPortalSocio" hidden>
     <div class="modal-box modal-feature-window">
+      <img src="/assets/logo-tga.jpg" alt="" class="win-bg-mascot-left" aria-hidden="true" />
+      <img src="/assets/logo-tga.jpg" alt="" class="win-bg-mascot-center" aria-hidden="true" />
       <div class="window-header">
         <div class="window-header-left">
           <img src="/assets/logo-tga.jpg" alt="TGA" class="window-header-logo" />
@@ -778,7 +786,7 @@
             </p>
           </div>
           <form id="formLoginSocioCpf" style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; min-width:300px; flex:1; max-width:440px;">
-            <input type="text" id="inputSocioLoginCpf" required placeholder="Digite seu CPF (Ex: 700.000.000-00)" style="flex:1; min-width:190px; padding:12px 14px; border-radius:10px; border:2px solid #eab308; font-size:0.98rem; font-weight:700; color:#0f172a;" />
+            <input type="text" id="inputSocioLoginCpf" required placeholder="Digite seu CPF (Ex: 700.000.000-00)" style="flex:1; min-width:190px; padding:12px 14px; border-radius:10px; border:2px solid #eab308; font-size:0.98rem; font-weight:700; background:#010e07; color:#ffffff;" />
             <button type="submit" class="btn btn-gold" style="padding:12px 18px; font-weight:800; color:#052e16;">
               🔓 Entrar na Área do Sócio
             </button>
@@ -790,7 +798,7 @@
       <div id="portalSocioEmptyState" class="admin-subcard" style="text-align:center; padding:32px 20px;">
         <div style="font-size:2.4rem; margin-bottom:8px;">🦁🪪</div>
         <h3 style="margin-bottom:6px;">Digite seu CPF acima para acessar seu Painel de Sócio</h3>
-        <p style="color:#475569; max-width:540px; margin:0 auto 16px;">
+        <p style="color:#a7f3d0; max-width:540px; margin:0 auto 16px;">
           Ainda não faz parte do Sócio Garra Alviverde? Faça sua inscrição agora por <strong>R$ 105,00 à vista</strong> ou em <strong>3x de R$ 35,00</strong> e já desbloqueie o desconto nos materiais na hora!
         </p>
         <button type="button" class="btn btn-primary" data-switch-window="windowSocio">
@@ -879,7 +887,7 @@
           <div style="display:flex; flex-direction:column; gap:16px;">
             <div class="form-card" style="padding:20px;">
               <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
-                <h3 style="margin:0; font-size:1.15rem; color:#064e3b;">💰 Minha Situação Financeira & Parcelas</h3>
+                <h3 style="margin:0; font-size:1.15rem; color:#fde047;">💰 Minha Situação Financeira & Parcelas</h3>
                 <span class="status-badge status-paid" id="portalSocioModalidadePill">Plano Sócio TGA</span>
               </div>
 
@@ -887,7 +895,7 @@
                 <!-- Preenchido via JS -->
               </div>
 
-              <div id="portalSocioFinanceiroResumo" style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:10px; padding:12px; font-size:0.88rem; margin-bottom:12px;">
+              <div id="portalSocioFinanceiroResumo" style="background:rgba(1, 14, 7, 0.72); border:1px solid rgba(16, 185, 129, 0.4); color:#ecfdf5; border-radius:10px; padding:12px; font-size:0.88rem; margin-bottom:12px;">
                 <!-- Preenchido via JS -->
               </div>
 
@@ -932,6 +940,8 @@
        ========================================================================= -->
   <div class="modal-backdrop" id="windowLojaMateriais" hidden>
     <div class="modal-box modal-feature-window">
+      <img src="/assets/logo-tga.jpg" alt="" class="win-bg-mascot-left" aria-hidden="true" />
+      <img src="/assets/logo-tga.jpg" alt="" class="win-bg-mascot-center" aria-hidden="true" />
       <div class="window-header">
         <div class="window-header-left">
           <img src="/assets/logo-tga.jpg" alt="TGA" class="window-header-logo" />
@@ -1018,7 +1028,7 @@
               <div class="form-group">
                 <label for="pedCpf">Seu CPF (Valida Desconto de Sócio Automaticamente) *</label>
                 <input type="text" id="pedCpf" required placeholder="Digite seu CPF para checar desconto de Sócio" />
-                <small id="pedCpfDiscountFeedback" style="display:block; margin-top:5px; font-weight:700; color:#047857;">
+                <small id="pedCpfDiscountFeedback" style="display:block; margin-top:5px; font-weight:700; color:#6ee7b7;">
                   💡 Digite seu CPF acima: se você for Sócio em dia, o desconto entra na hora!
                 </small>
               </div>
@@ -1067,6 +1077,8 @@
        ========================================================================= -->
   <div class="modal-backdrop" id="windowJogosEcrv" hidden>
     <div class="modal-box modal-feature-window">
+      <img src="/assets/logo-tga.jpg" alt="" class="win-bg-mascot-left" aria-hidden="true" />
+      <img src="/assets/logo-tga.jpg" alt="" class="win-bg-mascot-center" aria-hidden="true" />
       <div class="window-header">
         <div class="window-header-left">
           <img src="/assets/escudo-ecrv.jpg" alt="E.C.R.V." class="window-header-logo" />
@@ -1095,9 +1107,9 @@
             </p>
           </div>
           <form id="formCheckinJogoSocio" style="display:flex; flex-direction:column; gap:8px; min-width:300px; flex:1; max-width:440px; background:rgba(0,0,0,0.22); padding:14px; border-radius:12px; border:1px solid rgba(255,255,255,0.2);">
-            <select id="chkSelectJogo" required style="padding:10px 12px; border-radius:8px; border:1px solid #cbd5e1; font-weight:700; color:#0f172a;"></select>
+            <select id="chkSelectJogo" required style="padding:10px 12px; border-radius:8px; border:1.5px solid rgba(16,185,129,0.55); background:#010e07; font-weight:700; color:#ffffff;"></select>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <input type="text" id="chkSocioCpf" required placeholder="Digite seu CPF de Sócio" style="flex:1; min-width:160px; padding:10px 12px; border-radius:8px; border:2px solid #eab308; font-weight:700; color:#0f172a;" />
+              <input type="text" id="chkSocioCpf" required placeholder="Digite seu CPF de Sócio" style="flex:1; min-width:160px; padding:10px 12px; border-radius:8px; border:2px solid #eab308; font-weight:700; background:#010e07; color:#ffffff;" />
               <button type="submit" class="btn btn-gold" style="font-weight:800; color:#052e16;">
                 🎟️ Garantir Meu Ingresso
               </button>
@@ -1108,11 +1120,11 @@
       </div>
 
       <!-- TABELA COMPLETA DE JOGOS E RESULTADOS DO E.C.R.V. -->
-      <div class="admin-subcard" style="background:#ffffff;">
+      <div class="admin-subcard">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
           <div>
-            <h3 style="margin:0; color:#064e3b;">📊 Tabela de Jogos, Calendário e Resultados — Esporte Clube Rio Verde (E.C.R.V.)</h3>
-            <p style="margin:4px 0 0; font-size:0.88rem; color:#475569;">
+            <h3 style="margin:0; color:#fde047;">📊 Tabela de Jogos, Calendário e Resultados — Esporte Clube Rio Verde (E.C.R.V.)</h3>
+            <p style="margin:4px 0 0; font-size:0.88rem; color:#a7f3d0;">
               Acompanhe os compromissos do Verdão do Sudoeste em casa no Velosão e fora de casa com as caravanas da Garra Alviverde.
             </p>
           </div>
@@ -1148,6 +1160,8 @@
        ========================================================================= -->
   <div class="modal-backdrop" id="windowEventosTga" hidden>
     <div class="modal-box modal-feature-window">
+      <img src="/assets/logo-tga.jpg" alt="" class="win-bg-mascot-left" aria-hidden="true" />
+      <img src="/assets/logo-tga.jpg" alt="" class="win-bg-mascot-center" aria-hidden="true" />
       <div class="window-header">
         <div class="window-header-left">
           <img src="/assets/logo-tga.jpg" alt="TGA" class="window-header-logo" />
@@ -1220,7 +1234,7 @@
               <div class="form-group">
                 <label for="evParticipanteCpf">Seu CPF (Identifica Sócio Automaticamente) *</label>
                 <input type="text" id="evParticipanteCpf" required placeholder="000.000.000-00" />
-                <small id="evCpfSocioFeedback" style="display:block; margin-top:5px; font-weight:700; color:#047857;">
+                <small id="evCpfSocioFeedback" style="display:block; margin-top:5px; font-weight:700; color:#6ee7b7;">
                   💡 Digite seu CPF acima para vincular ao seu cadastro de Sócio TGA!
                 </small>
               </div>
@@ -2741,7 +2755,7 @@
   <!-- TOAST NOTIFICATION -->
   <div id="toastNotification" class="toast" hidden></div>
 
-  <script src="/app.js?v=20261121g"></script>
+  <script src="/app.js?v=20261201a"></script>
 </body>
 </html>
 

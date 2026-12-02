@@ -2929,3 +2929,365 @@ h1, h2, h3, h4, .brand-title, .hero-title {
     padding-top: 8px;
   }
 }
+
+/* ==========================================================================
+   JANELAS PÚBLICAS COM FUNDO DA PÁGINA INICIAL + ARTE OFICIAL DA TGA
+   (Seja Sócio, Loja Oficial, Jogos & Ingressos, Caravanas, Ações Sociais,
+    História e Área do Sócio CPF — Não afeta o Painel da Diretoria)
+   ========================================================================== */
+.modal-feature-window {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 18% 25%, rgba(16, 185, 129, 0.25) 0%, transparent 48%),
+    radial-gradient(circle at 84% 65%, rgba(234, 179, 8, 0.14) 0%, transparent 45%),
+    linear-gradient(135deg, #01140a 0%, #032b16 52%, #004d29 100%);
+  color: #ecfdf5;
+  border: 2.5px solid #eab308;
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.72);
+}
+
+.modal-feature-window::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 255, 255, 0.025) 0px,
+    rgba(255, 255, 255, 0.025) 14px,
+    transparent 14px,
+    transparent 28px
+  );
+  pointer-events: none;
+  z-index: 1;
+}
+
+.modal-feature-window .win-bg-mascot-left,
+.modal-feature-window .win-bg-mascot-center {
+  position: absolute;
+  border-radius: 50%;
+  object-fit: cover;
+  pointer-events: none;
+  z-index: 1;
+  mask-image: radial-gradient(circle, rgba(0, 0, 0, 1) 40%, rgba(0, 0, 0, 0) 74%);
+  -webkit-mask-image: radial-gradient(circle, rgba(0, 0, 0, 1) 40%, rgba(0, 0, 0, 0) 74%);
+}
+
+.modal-feature-window .win-bg-mascot-left {
+  left: -60px;
+  top: 180px;
+  width: 480px;
+  height: 480px;
+  transform: rotate(-6deg);
+  opacity: 0.16;
+  filter: saturate(1.25) contrast(1.15);
+}
+
+.modal-feature-window .win-bg-mascot-center {
+  left: 52%;
+  top: 52%;
+  transform: translate(-50%, -50%);
+  width: 640px;
+  height: 640px;
+  opacity: 0.22;
+  filter: contrast(1.2) drop-shadow(0 0 42px rgba(16, 185, 129, 0.45));
+}
+
+.modal-feature-window > *:not(.win-bg-mascot-left):not(.win-bg-mascot-center) {
+  position: relative;
+  z-index: 5;
+}
+
+.modal-feature-window .window-header {
+  border-bottom: 1.5px solid rgba(16, 185, 129, 0.35);
+}
+
+.modal-feature-window .window-header-logo {
+  border-color: #eab308;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+.modal-feature-window .window-header h2 {
+  color: #ffffff;
+}
+
+.modal-feature-window .pill-green {
+  background: rgba(16, 185, 129, 0.18);
+  border: 1px solid rgba(52, 211, 153, 0.45);
+  color: #6ee7b7;
+}
+
+.modal-feature-window .window-header-actions .btn-secondary {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ecfdf5;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+}
+
+.modal-feature-window .window-header-actions .btn-secondary:hover {
+  background: rgba(16, 185, 129, 0.28);
+  border-color: #eab308;
+  color: #ffffff;
+}
+
+.modal-feature-window .modal-close-static {
+  background: rgba(220, 38, 38, 0.22);
+  color: #fecaca;
+  border: 1px solid rgba(248, 113, 113, 0.48);
+}
+
+.modal-feature-window .modal-close-static:hover {
+  background: #dc2626;
+  color: #ffffff;
+  border-color: #dc2626;
+}
+
+.modal-feature-window .single-plan-banner {
+  background: rgba(2, 18, 10, 0.78);
+  backdrop-filter: blur(8px);
+  border: 2px solid #eab308;
+}
+
+.modal-feature-window .form-card,
+.modal-feature-window .caravana-card,
+.modal-feature-window .pix-banner-card,
+.modal-feature-window .steps-info-card,
+.modal-feature-window .admin-subcard,
+.modal-feature-window .club-identity-card,
+.modal-feature-window .inst-card {
+  background: rgba(2, 19, 10, 0.76);
+  backdrop-filter: blur(8px);
+  border: 1.5px solid rgba(16, 185, 129, 0.38);
+  color: #ecfdf5;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35);
+}
+
+.modal-feature-window .pix-banner-card {
+  border: 2px solid #eab308;
+}
+
+.modal-feature-window .col-subtitle,
+.modal-feature-window .steps-info-card h4 {
+  color: #fde047;
+}
+
+.modal-feature-window .form-card-header {
+  border-bottom-color: rgba(16, 185, 129, 0.28);
+}
+
+.modal-feature-window .form-card-header h3,
+.modal-feature-window .pix-banner-left h3,
+.modal-feature-window .club-identity-info h3,
+.modal-feature-window .inst-card h3,
+.modal-feature-window .admin-subcard h3,
+.modal-feature-window .caravana-top h4 {
+  color: #ffffff;
+}
+
+.modal-feature-window .form-card-header p,
+.modal-feature-window .pix-banner-left p,
+.modal-feature-window .club-identity-info p,
+.modal-feature-window .inst-card p,
+.modal-feature-window .preview-helper,
+.modal-feature-window .steps-list,
+.modal-feature-window .caravana-details-list {
+  color: #d1fae5;
+}
+
+.modal-feature-window .caravana-match {
+  color: #fde047;
+}
+
+.modal-feature-window .caravana-prices-bar {
+  background: rgba(1, 14, 7, 0.65);
+  border-color: rgba(16, 185, 129, 0.32);
+}
+
+.modal-feature-window .price-col small {
+  color: #a7f3d0;
+}
+
+.modal-feature-window .price-col strong {
+  color: #fde047;
+}
+
+.modal-feature-window .vagas-labels {
+  color: #a7f3d0;
+}
+
+.modal-feature-window .vagas-bar {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.modal-feature-window .vagas-fill {
+  background: linear-gradient(90deg, #10b981, #fde047);
+}
+
+.modal-feature-window .pix-copy-row {
+  background: rgba(1, 14, 7, 0.72);
+  border-color: rgba(234, 179, 8, 0.6);
+}
+
+.modal-feature-window .pix-copy-row code {
+  color: #fde047;
+}
+
+.modal-feature-window .pix-sub-badge,
+.modal-feature-window .pix-key-type,
+.modal-feature-window .pix-meta-grid span {
+  color: #a7f3d0;
+}
+
+.modal-feature-window .pix-meta-grid strong {
+  color: #ffffff;
+}
+
+.modal-feature-window .identity-logo-item {
+  background: rgba(1, 14, 7, 0.68);
+  border-color: rgba(16, 185, 129, 0.45);
+}
+
+.modal-feature-window .identity-logo-item span {
+  color: #ffffff;
+}
+
+.modal-feature-window .identity-logo-item small {
+  color: #a7f3d0;
+}
+
+.modal-feature-window .inst-tag {
+  background: rgba(16, 185, 129, 0.2);
+  color: #6ee7b7;
+  border: 1px solid rgba(52, 211, 153, 0.4);
+}
+
+.modal-feature-window .form-group label {
+  color: #a7f3d0;
+}
+
+.modal-feature-window .form-group input,
+.modal-feature-window .form-group select,
+.modal-feature-window .form-group textarea {
+  background: rgba(1, 12, 6, 0.82);
+  border: 1.5px solid rgba(16, 185, 129, 0.45);
+  color: #ffffff;
+}
+
+.modal-feature-window .form-group input::placeholder,
+.modal-feature-window .form-group textarea::placeholder {
+  color: rgba(167, 243, 208, 0.48);
+}
+
+.modal-feature-window .form-group select option {
+  background: #032212;
+  color: #ffffff;
+}
+
+.modal-feature-window .form-group input:focus,
+.modal-feature-window .form-group select:focus,
+.modal-feature-window .form-group textarea:focus {
+  border-color: #eab308;
+  box-shadow: 0 0 0 3px rgba(234, 179, 8, 0.2);
+}
+
+.modal-feature-window .payment-summary-box {
+  background: rgba(6, 78, 59, 0.52);
+  border: 1.5px solid rgba(234, 179, 8, 0.55);
+  color: #ecfdf5;
+}
+
+.modal-feature-window .payment-qr-row {
+  border-top-color: rgba(234, 179, 8, 0.35);
+}
+
+.modal-feature-window .price-highlight,
+.modal-feature-window .payment-hint strong,
+.modal-feature-window .steps-list code {
+  color: #fde047;
+}
+
+.modal-feature-window .payment-hint {
+  color: #d1fae5;
+}
+
+.modal-feature-window .form-qr-img {
+  background: #ffffff;
+  border: 2px solid #eab308;
+  padding: 5px;
+}
+
+.modal-feature-window .btn-primary {
+  background: linear-gradient(135deg, #fde047 0%, #eab308 100%);
+  color: #052e16;
+  font-weight: 900;
+  border-color: transparent;
+}
+
+.modal-feature-window .btn-primary:hover {
+  background: linear-gradient(135deg, #fef08a 0%, #facc15 100%);
+}
+
+.modal-feature-window .btn-outline-green {
+  background: rgba(234, 179, 8, 0.14);
+  color: #fde047;
+  border-color: rgba(234, 179, 8, 0.55);
+}
+
+.modal-feature-window .btn-outline-green:hover {
+  background: #eab308;
+  color: #052e16;
+  border-color: #eab308;
+}
+
+.modal-feature-window .btn-secondary {
+  background: rgba(2, 18, 10, 0.72);
+  color: #d1fae5;
+  border: 1px solid rgba(16, 185, 129, 0.4);
+}
+
+.modal-feature-window .btn-secondary:hover {
+  background: rgba(16, 185, 129, 0.25);
+  color: #ffffff;
+}
+
+.modal-feature-window #eventosCategoryFilterBar .btn-secondary {
+  background: rgba(2, 18, 10, 0.72);
+  color: #d1fae5;
+  border: 1px solid rgba(16, 185, 129, 0.4);
+}
+
+.modal-feature-window .table-responsive {
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  border-radius: 14px;
+  background: rgba(1, 14, 7, 0.68);
+}
+
+.modal-feature-window .admin-table th {
+  background: rgba(6, 78, 59, 0.88);
+  color: #fde047;
+  border-bottom: 1.5px solid rgba(234, 179, 8, 0.4);
+}
+
+.modal-feature-window .admin-table td {
+  border-bottom: 1px solid rgba(16, 185, 129, 0.2);
+  color: #ecfdf5;
+}
+
+.modal-feature-window .admin-table td small {
+  color: #a7f3d0;
+}
+
+.modal-feature-window .admin-table tr:hover td {
+  background: rgba(16, 185, 129, 0.12);
+}
+
+@media (max-width: 768px) {
+  .modal-feature-window .win-bg-mascot-left {
+    width: 300px;
+    height: 300px;
+    left: -80px;
+  }
+  .modal-feature-window .win-bg-mascot-center {
+    width: 380px;
+    height: 380px;
+  }
+}

@@ -1330,20 +1330,20 @@ function renderPortalSocioLogado(socio) {
       ? `
         <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px;">
           <span><strong>Status Atual:</strong> 👑 Isento Total (Diretoria TGA)</span>
-          <span><strong>Saldo Isento:</strong> <strong style="color:#a16207;">R$ 105,00 (3 Parcelas)</strong></span>
+          <span><strong>Saldo Isento:</strong> <strong style="color:#fde047;">R$ 105,00 (3 Parcelas)</strong></span>
         </div>
-        <div style="margin-top:6px; color:#047857; font-weight:700;">
+        <div style="margin-top:6px; color:#6ee7b7; font-weight:700;">
           👑 Membro Isento da Diretoria TGA! Todos os seus benefícios de Sócio (Ingresso no Velosão + Desconto nos Materiais + Caravanas) estão LIBERADOS!
         </div>
       `
       : `
         <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px;">
-          <span><strong>Pago em PIX:</strong> <strong style="color:#047857;">${formatBRL(valorPago)}</strong></span>
-          <span><strong>Saldo Isento:</strong> <strong style="color:#a16207;">${formatBRL(valorIsento)} (${isBateria50 ? '50% Bateria' : `${qtdIsentas} parc.`})</strong></span>
-          <span><strong>Falta Pagar:</strong> <strong style="color:${faltaPagar > 0 ? '#b45309' : '#047857'};">${formatBRL(faltaPagar)}</strong></span>
+          <span><strong>Pago em PIX:</strong> <strong style="color:#6ee7b7;">${formatBRL(valorPago)}</strong></span>
+          <span><strong>Saldo Isento:</strong> <strong style="color:#fde047;">${formatBRL(valorIsento)} (${isBateria50 ? '50% Bateria' : `${qtdIsentas} parc.`})</strong></span>
+          <span><strong>Falta Pagar:</strong> <strong style="color:${faltaPagar > 0 ? '#fcd34d' : '#6ee7b7'};">${formatBRL(faltaPagar)}</strong></span>
         </div>
-        ${(qtdIsentas > 0 || isBateria50) ? `<div style="margin-top:4px; font-size:0.8rem; color:#854d0e; font-weight:700;">🎁 Benefício aplicado: ${escapeHtml(motivoIsencao)} (-${formatBRL(valorIsento)} de R$ 105,00 • Líquido a pagar: ${formatBRL(valorLiquidoPrevisto)})</div>` : ''}
-        <div style="margin-top:6px; color:${isAtivo ? '#047857' : '#b45309'}; font-weight:700;">
+        ${(qtdIsentas > 0 || isBateria50) ? `<div style="margin-top:4px; font-size:0.8rem; color:#fde047; font-weight:700;">🎁 Benefício aplicado: ${escapeHtml(motivoIsencao)} (-${formatBRL(valorIsento)} de R$ 105,00 • Líquido a pagar: ${formatBRL(valorLiquidoPrevisto)})</div>` : ''}
+        <div style="margin-top:6px; color:${isAtivo ? '#6ee7b7' : '#fcd34d'}; font-weight:700;">
           ${isAtivo
             ? '🎉 Seus benefícios de Sócio TGA (Ingresso em casa no Velosão + Desconto nos Materiais + Prioridade em Caravanas) estão ATIVOS!'
             : `⏳ Pague a 1ª parcela (R$ 35,00) no PIX (${escapeHtml(appState.config.chavePix)}) ou participe de uma Ação Social elegível para ativar seus benefícios!`}
@@ -1403,27 +1403,27 @@ function renderLojaMateriaisSection() {
     card.innerHTML = `
       <div class="caravana-top">
         <h4>👕 ${escapeHtml(mat.nome)}</h4>
-        <span class="caravana-status" style="background:${isDisponivel ? '#dcfce7' : '#fee2e2'}; color:${isDisponivel ? '#166534' : '#991b1b'};">
+        <span class="caravana-status" style="background:${isDisponivel ? 'rgba(16,185,129,0.22)' : 'rgba(239,68,68,0.22)'}; color:${isDisponivel ? '#6ee7b7' : '#fca5a5'}; border:1px solid ${isDisponivel ? 'rgba(52,211,153,0.45)' : 'rgba(248,113,113,0.45)'};">
           ${escapeHtml(mat.estoqueStatus || 'Disponível')}
         </span>
       </div>
       <div style="display:flex; gap:14px; align-items:center; margin:10px 0;">
-        <img src="${mat.fotoDataUrl || '/assets/logo-tga.jpg'}" alt="${escapeHtml(mat.nome)}" style="width:78px; height:78px; border-radius:12px; object-fit:cover; border:2px solid #006437; background:#fff; flex-shrink:0;" />
+        <img src="${mat.fotoDataUrl || '/assets/logo-tga.jpg'}" alt="${escapeHtml(mat.nome)}" style="width:78px; height:78px; border-radius:12px; object-fit:cover; border:2px solid #eab308; background:#fff; flex-shrink:0;" />
         <div>
-          <div style="font-size:0.78rem; font-weight:800; color:#047857; text-transform:uppercase;">${escapeHtml(mat.categoria || 'Material Oficial TGA')}</div>
-          <p style="font-size:0.88rem; color:#334155; margin:4px 0;">${escapeHtml(mat.descricao || '')}</p>
-          <small style="color:#475569; font-weight:700;">📏 Tamanhos: ${escapeHtml(mat.tamanhos || 'P, M, G, GG, XG')}</small>
+          <div style="font-size:0.78rem; font-weight:800; color:#fde047; text-transform:uppercase;">${escapeHtml(mat.categoria || 'Material Oficial TGA')}</div>
+          <p style="font-size:0.88rem; color:#d1fae5; margin:4px 0;">${escapeHtml(mat.descricao || '')}</p>
+          <small style="color:#a7f3d0; font-weight:700;">📏 Tamanhos: ${escapeHtml(mat.tamanhos || 'P, M, G, GG, XG')}</small>
         </div>
       </div>
       <div class="caravana-prices-bar">
         <div class="price-col">
           <small>🟢 Preço Exclusivo Sócio TGA</small>
-          <strong style="color:#006437; font-size:1.2rem;">${formatBRL(mat.valorSocio)}</strong>
-          ${economia > 0 ? `<small style="color:#047857; font-weight:700;">Economia de ${formatBRL(economia)}!</small>` : ''}
+          <strong style="color:#fde047; font-size:1.25rem;">${formatBRL(mat.valorSocio)}</strong>
+          ${economia > 0 ? `<small style="color:#6ee7b7; font-weight:700;">Economia de ${formatBRL(economia)}!</small>` : ''}
         </div>
         <div class="price-col">
           <small>⚪ Preço Não-Sócio</small>
-          <strong style="color:#64748b; text-decoration:line-through;">${formatBRL(mat.valorNaoSocio)}</strong>
+          <strong style="color:#94a3b8; text-decoration:line-through;">${formatBRL(mat.valorNaoSocio)}</strong>
         </div>
         <button type="button" class="btn btn-primary btn-sm" data-select-material="${mat.id}" ${!isDisponivel ? 'disabled' : ''}>
           ${isDisponivel ? '🛒 Escolher este Material →' : 'Esgotado'}
@@ -1489,16 +1489,16 @@ function updatePedidoMaterialPriceDisplay() {
 
   if (feedbackEl) {
     if (temDesconto && socioFound) {
-      feedbackEl.style.color = '#047857';
+      feedbackEl.style.color = '#6ee7b7';
       feedbackEl.textContent = `✅ SÓCIO EM DIA VERIFICADO (${socioFound.nome})! Preço com Desconto Exclusivo liberado (${formatBRL(mat.valorSocio)} cada)!`;
     } else if (socioFound && !temDesconto) {
-      feedbackEl.style.color = '#b45309';
+      feedbackEl.style.color = '#fde047';
       feedbackEl.textContent = `⏳ Cadastro encontrado (${socioFound.nome}), mas ainda está como "Pendente PIX". Pague a 1ª parcela (R$ 35) para liberar o desconto!`;
     } else if (cpfTyped.replace(/\D/g, '').length >= 11) {
-      feedbackEl.style.color = '#0369a1';
+      feedbackEl.style.color = '#93c5fd';
       feedbackEl.textContent = `ℹ️ CPF Não-Sócio: Aplicado valor normal (${formatBRL(mat.valorNaoSocio)}). Seja Sócio por 3x de R$ 35 e pague apenas ${formatBRL(mat.valorSocio)}!`;
     } else {
-      feedbackEl.style.color = '#047857';
+      feedbackEl.style.color = '#6ee7b7';
       feedbackEl.textContent = `💡 Digite seu CPF acima: se você for Sócio em dia, o preço cai de ${formatBRL(mat.valorNaoSocio)} para ${formatBRL(mat.valorSocio)} na hora!`;
     }
   }
@@ -1545,7 +1545,7 @@ function renderJogosEcrvSection() {
     const isNext = proxJogo && j.id === proxJogo.id;
     const info = getMatchTeamsAndLogos(j);
     return `
-      <tr style="${isNext ? 'background:#f0fdf4;' : ''}">
+      <tr style="${isNext ? 'background:rgba(234,179,8,0.14);' : ''}">
         <td>
           <strong>${escapeHtml(j.campeonato || 'Campeonato Goiano')}</strong>
           ${isNext ? `<span style="display:inline-block; margin-left:6px; background:#eab308; color:#052e16; font-weight:900; font-size:0.68rem; padding:1px 7px; border-radius:999px;">⭐ PRÓXIMO JOGO</span>` : ''}
@@ -1553,22 +1553,22 @@ function renderJogosEcrvSection() {
           <small>${escapeHtml(j.rodada || '')}</small>
         </td>
         <td>
-          <span class="status-badge" style="background:${isCasa ? '#dcfce7' : '#dbeafe'}; color:${isCasa ? '#166534' : '#1e40af'}; border:1px solid ${isCasa ? '#86efac' : '#93c5fd'}; font-weight:800;">
+          <span class="status-badge" style="background:${isCasa ? 'rgba(16,185,129,0.22)' : 'rgba(59,130,246,0.22)'}; color:${isCasa ? '#6ee7b7' : '#bfdbfe'}; border:1px solid ${isCasa ? 'rgba(52,211,153,0.45)' : 'rgba(96,165,250,0.45)'}; font-weight:800;">
             ${isCasa ? '🏟️ EM CASA (Velosão)' : '🚌 FORA DE CASA'}
           </span>
         </td>
         <td>
           <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
             <div style="display:flex; align-items:center; gap:7px;">
-              <img src="${info.team1Logo}" alt="${escapeHtml(info.team1Name)}" style="width:38px; height:38px; border-radius:50%; object-fit:contain; background:#ffffff; border:2px solid #006437; padding:2px; flex-shrink:0;" />
-              <strong style="font-size:0.94rem; color:#064e3b;">${escapeHtml(info.team1Name)}</strong>
+              <img src="${info.team1Logo}" alt="${escapeHtml(info.team1Name)}" style="width:38px; height:38px; border-radius:50%; object-fit:contain; background:#ffffff; border:2px solid #10b981; padding:2px; flex-shrink:0;" />
+              <strong style="font-size:0.94rem; color:#ffffff;">${escapeHtml(info.team1Name)}</strong>
             </div>
-            <span style="background:${j.placar ? '#006437' : '#f1f5f9'}; color:${j.placar ? '#fde047' : '#475569'}; font-weight:900; font-size:0.8rem; padding:3px 9px; border-radius:999px; border:1px solid ${j.placar ? '#eab308' : '#cbd5e1'};">
+            <span style="background:${j.placar ? '#006437' : '#052e16'}; color:#fde047; font-weight:900; font-size:0.8rem; padding:3px 9px; border-radius:999px; border:1px solid #eab308;">
               ${j.placar ? escapeHtml(j.placar) : 'VS'}
             </span>
             <div style="display:flex; align-items:center; gap:7px;">
               <img src="${info.team2Logo}" alt="${escapeHtml(info.team2Name)}" style="width:38px; height:38px; border-radius:50%; object-fit:contain; background:#ffffff; border:2px solid #eab308; padding:2px; flex-shrink:0;" />
-              <strong style="font-size:0.94rem; color:#0f172a;">${escapeHtml(info.team2Name)}</strong>
+              <strong style="font-size:0.94rem; color:#ffffff;">${escapeHtml(info.team2Name)}</strong>
             </div>
           </div>
         </td>
@@ -1580,7 +1580,7 @@ function renderJogosEcrvSection() {
           <small>${escapeHtml(j.estadio || 'Estádio Velosão')}</small>
         </td>
         <td>
-          <span class="status-badge ${isEncerrado ? 'status-pending' : 'status-paid'}">
+          <span class="status-badge" style="background:${isEncerrado ? 'rgba(245,158,11,0.22)' : 'rgba(16,185,129,0.22)'}; color:${isEncerrado ? '#fde68a' : '#6ee7b7'}; border:1px solid ${isEncerrado ? 'rgba(251,191,36,0.45)' : 'rgba(52,211,153,0.45)'};">
             ${escapeHtml(j.status || 'Agendado')}
           </span>
         </td>
@@ -1646,16 +1646,16 @@ function renderEventosTgaSection() {
     const qtdInscritos = participantes.filter((p) => p.eventoId === ev.id).length;
 
     return `
-      <div class="caravana-card" style="border: 2px solid ${ev.isentaParcela !== false ? '#006437' : '#cbd5e1'};">
+      <div class="caravana-card" style="border: 1.5px solid ${ev.isentaParcela !== false ? 'rgba(234,179,8,0.65)' : 'rgba(16,185,129,0.38)'};">
         <div class="caravana-top">
           <h4>${icone} ${escapeHtml(ev.titulo)}</h4>
-          <span class="caravana-status" style="background:${isAberto ? '#dcfce7' : '#e2e8f0'}; color:${isAberto ? '#166534' : '#475569'};">
+          <span class="caravana-status" style="background:${isAberto ? 'rgba(16,185,129,0.22)' : 'rgba(148,163,184,0.2)'}; color:${isAberto ? '#6ee7b7' : '#cbd5e1'}; border:1px solid ${isAberto ? 'rgba(52,211,153,0.45)' : 'rgba(148,163,184,0.35)'};">
             ${escapeHtml(ev.status || 'Aberto')}
           </span>
         </div>
 
         <div style="display:flex; flex-wrap:wrap; gap:8px; margin:6px 0 10px;">
-          <span class="status-badge" style="background:#ecfdf5; color:#047857; border:1px solid #a7f3d0; font-weight:800;">
+          <span class="status-badge" style="background:rgba(6,78,59,0.75); color:#6ee7b7; border:1px solid rgba(52,211,153,0.45); font-weight:800;">
             ${icone} ${escapeHtml(ev.categoria || 'Ações Sociais')}
           </span>
           ${ev.isentaParcela !== false ? `
@@ -1665,14 +1665,14 @@ function renderEventosTgaSection() {
           ` : ''}
         </div>
 
-        <p style="font-size:0.9rem; color:#334155; margin:0 0 10px; line-height:1.45;">
+        <p style="font-size:0.9rem; color:#d1fae5; margin:0 0 10px; line-height:1.45;">
           ${escapeHtml(ev.descricao || '')}
         </p>
 
         <div class="caravana-details-list">
           <div>📅 <strong>Data:</strong> ${formatDateBR(ev.dataEvento)} • <strong>Horário:</strong> ${escapeHtml(ev.horario || '08:00')}</div>
           <div>📍 <strong>Local / Concentração:</strong> ${escapeHtml(ev.local || 'Rio Verde - GO')}</div>
-          <div>👥 <strong>Participantes Inscritos:</strong> <strong style="color:#006437;">${qtdInscritos} voluntário(s) / sócio(s)</strong></div>
+          <div>👥 <strong>Participantes Inscritos:</strong> <strong style="color:#fde047;">${qtdInscritos} voluntário(s) / sócio(s)</strong></div>
         </div>
 
         <button type="button" class="btn btn-primary btn-block" data-select-evento="${ev.id}" ${!isAberto ? 'disabled' : ''}>
@@ -1712,15 +1712,15 @@ function updateEventoParticipanteCpfFeedback() {
 
     const qtdIsentas = getSocioParcelasIsentas(socioFound);
     const falta = getSocioFaltaPagarPix(socioFound);
-    feedbackEl.style.color = '#047857';
+    feedbackEl.style.color = '#6ee7b7';
     feedbackEl.textContent = falta > 0
       ? `✅ SÓCIO IDENTIFICADO: ${socioFound.nome}! Ao participar e ter presença confirmada, você ganha ISENÇÃO de +1 Parcela (-R$ 35,00)!`
       : `✅ SÓCIO IDENTIFICADO: ${socioFound.nome} (${qtdIsentas === 3 ? 'Diretoria Isento' : 'Plano Quitado'})! Obrigado por fortalecer nossas ações sociais!`;
   } else if (cpfTyped.replace(/\D/g, '').length >= 11) {
-    feedbackEl.style.color = '#0369a1';
+    feedbackEl.style.color = '#93c5fd';
     feedbackEl.textContent = `ℹ️ CPF ainda não consta como Sócio TGA. Você pode participar normalmente da ação social, ou fazer sua inscrição de Sócio para ganhar 1 parcela isenta!`;
   } else {
-    feedbackEl.style.color = '#047857';
+    feedbackEl.style.color = '#6ee7b7';
     feedbackEl.textContent = `💡 Digite seu CPF acima para vincular ao seu cadastro de Sócio TGA e receber a isenção de 1 parcela (R$ 35,00)!`;
   }
 }
